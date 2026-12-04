@@ -41,13 +41,22 @@ export const actionItemSchema = z.object({
 export const keyMomentSchema = z.object({
   label: z.string().min(1),
   timestamp: z.number().int().nonnegative().nullable(),
+  speaker: speakerLabelSchema.nullable(),
 });
 
 export const meetingNotesSchema = z.object({
   summary: z.string().min(1),
+  keyPoints: z.array(z.string().min(1)),
   decisions: z.array(z.string().min(1)),
   actionItems: z.array(actionItemSchema),
   keyMoments: z.array(keyMomentSchema),
+  openQuestions: z.array(z.string().min(1)),
+});
+
+export const generateNotesRequestSchema = z.object({
+  sourceType: sourceTypeSchema,
+  durationSeconds: z.number().int().nonnegative().nullable().optional().default(null),
+  transcript: z.array(transcriptSegmentSchema).min(1),
 });
 
 export const createMeetingSchema = z.object({
@@ -70,6 +79,7 @@ export type TranscriptSegment = z.infer<typeof transcriptSegmentSchema>;
 export type ActionItem = z.infer<typeof actionItemSchema>;
 export type KeyMoment = z.infer<typeof keyMomentSchema>;
 export type MeetingNotes = z.infer<typeof meetingNotesSchema>;
+export type GenerateNotesRequest = z.infer<typeof generateNotesRequestSchema>;
 
 export type MeetingRecord = {
   id: string;

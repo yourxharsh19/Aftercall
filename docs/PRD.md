@@ -37,7 +37,7 @@ Aftercall aims to shorten the path from conversation to shareable notes.
 2. Capture shared browser-tab audio on supported desktop browsers, both standalone and combined with microphone audio.
 3. Show a live transcript with timestamps and speaker/channel labels.
 4. Keep the recording experience simple and understandable.
-5. Generate a summary, decisions, action items, and key moments after recording stops.
+5. Generate a summary, key points, decisions, action items, key moments, and open questions after recording stops.
 6. Provide a read-only share link for generated notes.
 7. Remain usable when a third-party API, permission, or network request fails.
 8. Use free tiers, trial credits, and browser-native capabilities wherever practical.
@@ -66,7 +66,7 @@ Aftercall aims to shorten the path from conversation to shareable notes.
 | FR-03 | Live transcription | Recognized words appear progressively during a recording when the selected speech provider is available. |
 | FR-04 | Timestamps | Transcript segments display elapsed meeting time. |
 | FR-05 | Speaker labels | Transcript distinguishes the local microphone channel (`"You"`) from the remote/tab channel (`"Others"`) when capturing combined **Microphone + Meeting Tab** audio (and labels single-source mic as `"You"` and tab-only as `"Others"`). Labels are source/channel labels and must not imply more certainty than the source supports. |
-| FR-06 | Final notes | Stopping a recording triggers AI generation of summary, decisions, action items, and AI-extracted key moments from the transcript. |
+| FR-06 | Final notes | Stopping a recording triggers AI generation of summary, key points, decisions, action items, AI-extracted key moments (with timestamps and speaker labels), and open questions from the transcript. |
 | FR-07 | Shareable notes | Each saved meeting has an unguessable, read-only share URL that works in a separate browser session. |
 | FR-08 | Error and loading states | Permission denial, missing tab audio, network errors, API quota errors, and note-generation errors are communicated clearly. |
 | FR-09 | Privacy notice | The recording screen explains that audio is processed by the configured speech provider and reminds the user to obtain participant consent. |
@@ -151,11 +151,13 @@ Do not begin P2 work until all P0 requirements have been tested end to end.
 Generate structured data with these fields:
 
 - `summary`: concise meeting summary.
+- `keyPoints`: array of important topics and points discussed.
 - `decisions`: array of decisions.
 - `actionItems`: array of objects containing `task`, `owner` (nullable), `dueDate` (nullable), and `sourceTimestamp` (nullable).
-- `keyMoments`: array of AI-extracted objects containing `label` and `timestamp` (nullable).
+- `keyMoments`: array of AI-extracted objects containing `label`, `timestamp` (nullable), and `speaker` (nullable: `"You"`, `"Others"`, `"Unknown"`, or `null`).
+- `openQuestions`: array of unresolved questions or topics requiring follow-up.
 
-The model must not invent owners, dates, decisions, or facts. Use `null` or an explicit “Not specified” state when the transcript does not provide the information. Validate the model response before saving or rendering it.
+The model must not invent owners, dates, decisions, questions, speakers, or timestamps. Use `null` or an explicit “Not specified” state when the transcript does not provide the information, and ground timestamps strictly to actual transcript segment timestamps. Validate the model response before saving or rendering it.
 
 ### Sharing
 

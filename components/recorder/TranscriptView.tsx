@@ -37,6 +37,8 @@ interface TranscriptViewProps {
   finalSegments: TranscriptSegment[];
   interimBySpeaker: Partial<Record<SpeakerLabel, TranscriptSegment>>;
   utteranceBreakAfterIds: string[];
+  highlightedTimestampMs?: number | null;
+  jumpRequestKey?: number;
 }
 
 export function TranscriptView({
@@ -45,8 +47,11 @@ export function TranscriptView({
   finalSegments,
   interimBySpeaker,
   utteranceBreakAfterIds,
+  highlightedTimestampMs = null,
+  jumpRequestKey = 0,
 }: TranscriptViewProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const segmentRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const [autoScrollPaused, setAutoScrollPaused] = useState(false);
 
   const interimList = Object.values(interimBySpeaker)
@@ -69,6 +74,21 @@ export function TranscriptView({
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [finalSegments, interimList.length, autoScrollPaused]);
+
+  useEffect(() => {
+    if (highlightedTimestampMs === null || jumpRequestKey === 0) return;
+    const targetEl = segmentRefs.current.get(highlightedTimestampMs);
+    if (!targetEl) return;
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    targetEl.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [highlightedTimestampMs, jumpRequestKey]);
 
   const scrollToLatest = () => {
     const el = scrollRef.current;
@@ -135,11 +155,28 @@ export function TranscriptView({
         <div className="space-y-2.5">
           {finalSegments.map((segment) => {
             const isUtteranceEnd = breakSet.has(segment.id);
+            const isHighlighted =
+              highlightedTimestampMs !== null &&
+              segment.startMs === highlightedTimestampMs;
+
             return (
               <div
                 key={segment.id}
+                ref={(node) => {
+                  if (node) {
+                    if (!segmentRefs.current.has(segment.startMs)) {
+                      segmentRefs.current.set(segment.startMs, node);
+                    }
+                  } else {
+                    segmentRefs.current.delete(segment.startMs);
+                  }
+                }}
+                data-start-ms={segment.startMs}
                 className={cn(
-                  "flex items-start gap-3 rounded-md bg-white px-3 py-2.5 shadow-2xs ring-1 ring-neutral-200/80",
+                  "flex items-start gap-3 rounded-md bg-white px-3 py-2.5 shadow-2xs ring-1 transition-colors",
+                  isHighlighted
+                    ? "bg-blue-50/50 ring-2 ring-blue-600"
+                    : "ring-neutral-200/80",
                   isUtteranceEnd && "mb-4 border-b border-neutral-200/80",
                 )}
               >

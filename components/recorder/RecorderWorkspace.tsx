@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Headphones,
@@ -8,8 +8,10 @@ import {
   Mic,
   Radio,
   ShieldCheck,
+  Sparkles,
   Square,
 } from "lucide-react";
+import { MeetingNotesView } from "@/components/notes/MeetingNotesView";
 import { SourceSelector } from "@/components/recorder/SourceSelector";
 import {
   formatElapsedTime,
@@ -25,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { useNotesGenerator } from "@/hooks/useNotesGenerator";
 import {
   useRecorderSession,
   type RecorderStatus,
@@ -93,6 +96,10 @@ function getStatusBadge(status: RecorderStatus): {
 export function RecorderWorkspace() {
   const [selectedSource, setSelectedSource] =
     useState<RecordingSourceType>("microphone");
+  const [highlightedTimestampMs, setHighlightedTimestampMs] = useState<
+    number | null
+  >(null);
+  const [jumpRequestKey, setJumpRequestKey] = useState(0);
 
   const {
     status,
@@ -105,6 +112,51 @@ export function RecorderWorkspace() {
     stopRecording,
   } = useRecorderSession();
 
+  const {
+    status: notesStatus,
+    notes,
+    meta: notesMeta,
+    error: notesError,
+    generateNotes,
+    retry: retryNotes,
+    reset: resetNotes,
+  } = useNotesGenerator();
+
+  const sessionCounterRef = useRef(0);
+  const triggeredSessionRef = useRef(0);
+
+  useEffect(() => {
+    if (
+      status === "stopped" &&
+      sessionCounterRef.current > triggeredSessionRef.current
+    ) {
+      triggeredSessionRef.current = sessionCounterRef.current;
+      void generateNotes({
+        sourceType: selectedSource,
+        durationSeconds: elapsedSeconds,
+        transcript: finalSegments,
+      });
+    }
+  }, [
+    status,
+    selectedSource,
+    elapsedSeconds,
+    finalSegments,
+    generateNotes,
+  ]);
+
+  const handleStartRecording = () => {
+    sessionCounterRef.current += 1;
+    setHighlightedTimestampMs(null);
+    resetNotes();
+    void startRecording(selectedSource);
+  };
+
+  const handleJumpToTimestamp = (timestampMs: number) => {
+    setHighlightedTimestampMs(timestampMs);
+    setJumpRequestKey((prev) => prev + 1);
+  };
+
   const guidance = SOURCE_GUIDANCE[selectedSource];
   const isBusy =
     status === "requesting_permission" ||
@@ -113,6 +165,11 @@ export function RecorderWorkspace() {
     status === "stopping";
   const isActiveRecording = status === "recording";
   const statusBadge = getStatusBadge(status);
+
+  const canGenerateFromPreservedTranscript =
+    status === "error" &&
+    finalSegments.some((seg) => seg.isFinal && seg.text.trim().length > 0) &&
+    notesStatus === "idle";
 
   return (
     <div className="space-y-6">
@@ -177,23 +234,44 @@ export function RecorderWorkspace() {
               Consent &amp; privacy:
             </span>{" "}
             Inform meeting participants and obtain their consent before
-            recording. Audio is streamed to Deepgram for live transcription; raw
-            audio is not stored.
+            recording. Audio is streamed to Deepgram for live transcription and
+            finalized text is summarized by Gemini; raw audio is not stored.
           </p>
         </div>
       </section>
 
       {error ? (
         <Alert variant="warning" role="alert">
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-amber-800"
-              aria-hidden="true"
-            />
-            <div className="space-y-1">
-              <p className="font-medium text-amber-950">Recording error</p>
-              <p className="text-sm text-amber-900">{error.message}</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-amber-800"
+                aria-hidden="true"
+              />
+              <div className="space-y-1">
+                <p className="font-medium text-amber-950">Recording error</p>
+                <p className="text-sm text-amber-900">{error.message}</p>
+              </div>
             </div>
+            {canGenerateFromPreservedTranscript ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="shrink-0"
+                onClick={() => {
+                  triggeredSessionRef.current = sessionCounterRef.current;
+                  void generateNotes({
+                    sourceType: selectedSource,
+                    durationSeconds: elapsedSeconds,
+                    transcript: finalSegments,
+                  });
+                }}
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Generate notes
+              </Button>
+            ) : null}
           </div>
         </Alert>
       ) : null}
@@ -252,7 +330,7 @@ export function RecorderWorkspace() {
                 type="button"
                 size="lg"
                 disabled={status === "requesting_permission"}
-                onClick={() => void startRecording(selectedSource)}
+                onClick={handleStartRecording}
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
                 {status === "requesting_permission"
@@ -284,10 +362,21 @@ export function RecorderWorkspace() {
               finalSegments={finalSegments}
               interimBySpeaker={interimBySpeaker}
               utteranceBreakAfterIds={utteranceBreakAfterIds}
+              highlightedTimestampMs={highlightedTimestampMs}
+              jumpRequestKey={jumpRequestKey}
             />
           </div>
         </CardContent>
       </Card>
+
+      <MeetingNotesView
+        status={notesStatus}
+        notes={notes}
+        meta={notesMeta}
+        error={notesError}
+        onRetry={() => void retryNotes()}
+        onJumpToTimestamp={handleJumpToTimestamp}
+      />
     </div>
   );
 }

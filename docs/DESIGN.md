@@ -49,6 +49,7 @@ Primary routes:
 | `/meeting/[id]` | Saved meeting details, transcript, and generated notes (loaded via server-side DB query) |
 | `/n/[slug]` | Public read-only share page (loaded via server-side allowlisted DB query) |
 | `/api/token` | Server endpoint to create a short-lived speech-provider token |
+| `/api/notes/generate` | Stateless server-side Gemini notes generation (Milestone 4; reused by `/finalize` in Milestone 5) |
 | `/api/meetings` | Create meeting record on recording start |
 | `/api/meetings/[id]` | Retrieve meeting details (`GET`) and persist batched transcript/status updates (`PATCH`) |
 | `/api/meetings/[id]/finalize` | Generate and save final notes |
@@ -133,11 +134,13 @@ Suggested hierarchy:
 
 1. Meeting title and date/time.
 2. Summary section.
-3. Decisions section.
-4. Action items section.
-5. Key moments section (AI-generated in P0; manual live highlight button remains P1).
-6. Transcript with timestamps and speaker labels.
-7. Copy Markdown and Share notes actions.
+3. Key points section.
+4. Decisions section.
+5. Action items section.
+6. Key moments section (AI-generated with grounded timestamps and speaker labels in P0; manual live highlight button remains P1).
+7. Open questions section.
+8. Transcript with timestamps and speaker labels.
+9. Copy Markdown and Share notes actions.
 
 Action items should be scannable. Display owner and due date only when supplied by the transcript/model output; otherwise show “Unassigned” / “No due date specified”.
 
@@ -264,6 +267,7 @@ type TranscriptSegment = {
 ```ts
 type MeetingNotes = {
   summary: string;
+  keyPoints: string[];
   decisions: string[];
   actionItems: Array<{
     task: string;
@@ -274,7 +278,9 @@ type MeetingNotes = {
   keyMoments: Array<{
     label: string;
     timestamp: number | null;
+    speaker: "You" | "Others" | "Unknown" | null;
   }>;
+  openQuestions: string[];
 };
 ```
 
@@ -285,6 +291,7 @@ Validate all values before writing them to the database. Avoid storing raw audio
 | Endpoint | Responsibility |
 |---|---|
 | `POST /api/token` | Create short-lived speech-provider credential using server secret |
+| `POST /api/notes/generate` | Generate and validate structured meeting notes from a transcript without persistence |
 | `POST /api/meetings` | Create meeting record when recording starts |
 | `GET /api/meetings/[id]` | Retrieve saved meeting record (page also queries DB server-side) |
 | `PATCH /api/meetings/[id]` | Persist batched finalized transcript segments, duration, and status |
