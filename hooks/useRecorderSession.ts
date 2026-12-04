@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { z } from "zod";
 import {
   startAudioPipeline,
   type AudioPipeline,
@@ -20,6 +21,14 @@ import type {
   SpeakerLabel,
   TranscriptSegment,
 } from "@/lib/validation/meeting";
+
+const createdMeetingResponseSchema = z.object({
+  id: z.string().uuid(),
+  status: z.literal("recording"),
+});
+
+const MAX_BATCH_SIZE = 10;
+const BATCH_INTERVAL_MS = 3_000;
 
 export type RecorderStatus =
   | "idle"
@@ -66,6 +75,9 @@ export function useRecorderSession() {
     string[]
   >([]);
   const [error, setError] = useState<RecorderErrorState | null>(null);
+  const [persistenceError, setPersistenceError] = useState<string | null>(null);
+  const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [pendingTranscriptCount, setPendingTranscriptCount] = useState(0);
 
   const statusRef = useRef<RecorderStatus>("idle");
   const pipelineRef = useRef<AudioPipeline | null>(null);
@@ -73,6 +85,10 @@ export function useRecorderSession() {
   const micStreamRef = useRef<MediaStream | null>(null);
   const tabStreamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const transcriptFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTranscriptRef = useRef<TranscriptSegment[]>([]);
+  const batchInFlightRef = useRef<Promise<void> | null>(null);
+  const meetingIdRef = useRef<string | null>(null);
   const offlineListenerRef = useRef<(() => void) | null>(null);
   const startTimeRef = useRef<number>(0);
   const lastFinalIdBySpeakerRef = useRef<SpeakerStateMap<string | null>>(
@@ -82,16 +98,82 @@ export function useRecorderSession() {
     createEmptySpeakerMap(null),
   );
   const isStoppingRef = useRef(false);
+  const stopNeedsRetryRef = useRef(false);
 
   const setRecorderStatus = useCallback((next: RecorderStatus) => {
     statusRef.current = next;
     setStatus(next);
   }, []);
 
+  const flushTranscriptQueue = useCallback((): Promise<void> => {
+    if (batchInFlightRef.current) return batchInFlightRef.current;
+    const currentMeetingId = meetingIdRef.current;
+    if (!currentMeetingId || pendingTranscriptRef.current.length === 0) {
+      return Promise.resolve();
+    }
+
+    const run = async () => {
+      let attempt = 0;
+      while (pendingTranscriptRef.current.length > 0) {
+        const batch = pendingTranscriptRef.current.slice(0, MAX_BATCH_SIZE);
+        try {
+          const response = await fetch(`/api/meetings/${currentMeetingId}`, {
+            method: "PATCH",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ segments: batch }),
+          });
+
+          if (!response.ok) {
+            throw new Error("The server could not save this transcript batch.");
+          }
+
+          pendingTranscriptRef.current.splice(0, batch.length);
+          setPendingTranscriptCount(pendingTranscriptRef.current.length);
+          attempt = 0;
+          if (!stopNeedsRetryRef.current) setPersistenceError(null);
+        } catch {
+          setPersistenceError(
+            "Transcript saving is delayed. Finalized segments remain queued and will be retried.",
+          );
+          const retryDelay = Math.min(500 * 2 ** attempt, 15_000);
+          attempt += 1;
+          await new Promise<void>((resolve) => setTimeout(resolve, retryDelay));
+        }
+      }
+    };
+
+    const operation = run();
+    batchInFlightRef.current = operation;
+    void operation.finally(() => {
+      if (batchInFlightRef.current === operation) {
+        batchInFlightRef.current = null;
+      }
+    });
+    return operation;
+  }, []);
+
+  const scheduleTranscriptFlush = useCallback(
+    (immediate = false) => {
+      if (transcriptFlushTimerRef.current !== null) {
+        clearTimeout(transcriptFlushTimerRef.current);
+      }
+      transcriptFlushTimerRef.current = setTimeout(() => {
+        transcriptFlushTimerRef.current = null;
+        void flushTranscriptQueue();
+      }, immediate ? 0 : BATCH_INTERVAL_MS);
+    },
+    [flushTranscriptQueue],
+  );
+
   const clearRuntimeTimersAndListeners = useCallback(() => {
     if (timerRef.current !== null) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+    if (transcriptFlushTimerRef.current !== null) {
+      clearTimeout(transcriptFlushTimerRef.current);
+      transcriptFlushTimerRef.current = null;
     }
     if (offlineListenerRef.current) {
       window.removeEventListener("offline", offlineListenerRef.current);
@@ -172,6 +254,11 @@ export function useRecorderSession() {
 
           lastFinalIdBySpeakerRef.current[speaker] = id;
           setFinalSegments((prev) => [...prev, segment]);
+          pendingTranscriptRef.current.push(segment);
+          setPendingTranscriptCount(pendingTranscriptRef.current.length);
+          scheduleTranscriptFlush(
+            pendingTranscriptRef.current.length >= MAX_BATCH_SIZE,
+          );
         }
       }
 
@@ -184,16 +271,7 @@ export function useRecorderSession() {
         }
       }
     },
-    [],
-  );
-
-  const failAndPreserveTranscript = useCallback(
-    (code: SpeechErrorCode, message: string) => {
-      abortAllResources();
-      setError({ code, message });
-      setRecorderStatus("error");
-    },
-    [abortAllResources, setRecorderStatus],
+    [scheduleTranscriptFlush],
   );
 
   const stopGracefully = useCallback(
@@ -203,6 +281,7 @@ export function useRecorderSession() {
     }) => {
       if (isStoppingRef.current) return;
       isStoppingRef.current = true;
+      stopNeedsRetryRef.current = true;
       setRecorderStatus("stopping");
       clearRuntimeTimersAndListeners();
 
@@ -224,14 +303,73 @@ export function useRecorderSession() {
         await session.stop();
       }
 
+      const flushFinished = await Promise.race([
+        flushTranscriptQueue().then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 10_000)),
+      ]);
+
+      if (!flushFinished || pendingTranscriptRef.current.length > 0) {
+        const pendingCount = pendingTranscriptRef.current.length;
+        const message = `Could not confirm saving ${pendingCount} finalized transcript ${pendingCount === 1 ? "segment" : "segments"}. They remain queued for retry; this meeting is not marked as saved.`;
+        setPersistenceError(message);
+        setError({ code: "audio_pipeline_error", message });
+        setInterimBySpeaker({});
+        setRecorderStatus("error");
+        isStoppingRef.current = false;
+        return;
+      }
+
+      const currentMeetingId = meetingIdRef.current;
+      if (currentMeetingId) {
+        const durationSeconds = Math.max(
+          0,
+          startTimeRef.current > 0
+            ? Math.floor((performance.now() - startTimeRef.current) / 1000)
+            : 0,
+        );
+        try {
+          const response = await fetch(`/api/meetings/${currentMeetingId}`, {
+            method: "PATCH",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              status: "finalizing",
+              durationSeconds,
+            }),
+          });
+          if (!response.ok) throw new Error("Finalize update failed");
+        } catch {
+          const message =
+            "The transcript batches were saved, but the meeting could not be finalized. Retry the save before generating notes.";
+          setPersistenceError(message);
+          setError({ code: "audio_pipeline_error", message });
+          setInterimBySpeaker({});
+          setRecorderStatus("error");
+          isStoppingRef.current = false;
+          return;
+        }
+      }
+
       setInterimBySpeaker({});
+      stopNeedsRetryRef.current = false;
+      setPersistenceError(null);
       if (outcome.error) {
         setError(outcome.error);
       }
       setRecorderStatus(outcome.finalStatus);
       isStoppingRef.current = false;
     },
-    [clearRuntimeTimersAndListeners, setRecorderStatus],
+    [clearRuntimeTimersAndListeners, flushTranscriptQueue, setRecorderStatus],
+  );
+
+  const failAndPreserveTranscript = useCallback(
+    (code: SpeechErrorCode, message: string) => {
+      void stopGracefully({
+        finalStatus: "error",
+        error: { code, message },
+      });
+    },
+    [stopGracefully],
   );
 
   const handleUnexpectedTrackEnd = useCallback(
@@ -253,6 +391,14 @@ export function useRecorderSession() {
 
   const startRecording = useCallback(
     async (source: RecordingSourceType) => {
+      if (pendingTranscriptRef.current.length > 0 || persistenceError !== null) {
+        setError({
+          code: "audio_pipeline_error",
+          message:
+            "Save the previous meeting transcript before starting another recording.",
+        });
+        return;
+      }
       if (
         statusRef.current !== "idle" &&
         statusRef.current !== "stopped" &&
@@ -263,10 +409,16 @@ export function useRecorderSession() {
 
       isStoppingRef.current = false;
       setError(null);
+      setPersistenceError(null);
       setFinalSegments([]);
       setInterimBySpeaker({});
       setUtteranceBreakAfterIds([]);
       setElapsedSeconds(0);
+      startTimeRef.current = 0;
+      pendingTranscriptRef.current = [];
+      setPendingTranscriptCount(0);
+      meetingIdRef.current = null;
+      setMeetingId(null);
       lastFinalIdBySpeakerRef.current = createEmptySpeakerMap(null);
       lastFinalKeyBySpeakerRef.current = createEmptySpeakerMap(null);
 
@@ -306,7 +458,6 @@ export function useRecorderSession() {
           },
         });
         sessionRef.current = session;
-
         const pipeline = await startAudioPipeline({
           micStream: micStreamRef.current,
           tabStream: tabStreamRef.current,
@@ -321,6 +472,35 @@ export function useRecorderSession() {
           },
         });
         pipelineRef.current = pipeline;
+
+        const createResponse = await fetch("/api/meetings", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sourceType: source }),
+        });
+        let createBody: unknown;
+        try {
+          createBody = await createResponse.json();
+        } catch {
+          throw new Error("The server returned an invalid meeting save response.");
+        }
+        const createdMeeting = createdMeetingResponseSchema.safeParse(createBody);
+        if (!createResponse.ok || !createdMeeting.success) {
+          const serverMessage =
+            typeof createBody === "object" &&
+            createBody !== null &&
+            "error" in createBody &&
+            typeof createBody.error === "string"
+              ? createBody.error
+              : "Could not save the meeting before recording started.";
+          throw new Error(serverMessage);
+        }
+        meetingIdRef.current = createdMeeting.data.id;
+        setMeetingId(createdMeeting.data.id);
+        if (pendingTranscriptRef.current.length > 0) {
+          void flushTranscriptQueue();
+        }
 
         startTimeRef.current = performance.now();
         timerRef.current = setInterval(() => {
@@ -351,7 +531,9 @@ export function useRecorderSession() {
           setError({
             code: "audio_pipeline_error",
             message:
-              "Unable to start recording. Check permissions and try again.",
+              caught instanceof Error
+                ? caught.message
+                : "Unable to start recording. Check permissions and try again.",
           });
         }
         setRecorderStatus("error");
@@ -362,6 +544,8 @@ export function useRecorderSession() {
       failAndPreserveTranscript,
       handleTranscriptEvent,
       handleUnexpectedTrackEnd,
+      flushTranscriptQueue,
+      persistenceError,
       setRecorderStatus,
     ],
   );
@@ -369,13 +553,15 @@ export function useRecorderSession() {
   const stopRecording = useCallback(async () => {
     if (
       isStoppingRef.current ||
-      (statusRef.current !== "recording" && statusRef.current !== "connecting")
+      (statusRef.current !== "recording" &&
+        statusRef.current !== "connecting" &&
+        !(statusRef.current === "error" && persistenceError !== null))
     ) {
       return;
     }
 
     await stopGracefully({ finalStatus: "stopped" });
-  }, [stopGracefully]);
+  }, [persistenceError, stopGracefully]);
 
   useEffect(() => {
     return () => {
@@ -391,6 +577,9 @@ export function useRecorderSession() {
     interimBySpeaker,
     utteranceBreakAfterIds,
     error,
+      persistenceError,
+      meetingId,
+    pendingTranscriptCount,
     startRecording,
     stopRecording,
   };

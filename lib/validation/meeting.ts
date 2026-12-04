@@ -17,7 +17,7 @@ export const meetingStatusSchema = z.enum([
   "recording",
   "finalizing",
   "completed",
-  "failed",
+  "notes_pending",
 ]);
 
 export const speakerLabelSchema = z.enum(["You", "Others", "Unknown"]);
@@ -61,15 +61,23 @@ export const generateNotesRequestSchema = z.object({
 
 export const createMeetingSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
-  sourceType: sourceTypeSchema,
+  sourceType: recordingSourceTypeSchema,
 });
 
 export const patchMeetingSchema = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
-  durationSeconds: z.number().int().nonnegative().nullable().optional(),
-  status: meetingStatusSchema.optional(),
-  transcript: z.array(transcriptSegmentSchema).optional(),
-});
+  segments: z
+    .array(transcriptSegmentSchema)
+    .min(1)
+    .max(100)
+    .refine((segments) => segments.every((segment) => segment.isFinal), {
+      message: "Only finalized transcript segments can be persisted.",
+    }),
+}).or(
+  z.object({
+    status: z.literal("finalizing"),
+    durationSeconds: z.number().int().nonnegative(),
+  }),
+);
 
 export type SourceType = z.infer<typeof sourceTypeSchema>;
 export type RecordingSourceType = z.infer<typeof recordingSourceTypeSchema>;

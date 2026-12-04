@@ -91,8 +91,8 @@ interface MeetingNotesViewProps {
   notes: MeetingNotes | null;
   meta: NotesMeta | null;
   error: string | null;
-  onRetry: () => void;
-  onJumpToTimestamp: (timestampMs: number) => void;
+  onRetry?: () => void;
+  onJumpToTimestamp?: (timestampMs: number) => void;
 }
 
 export function MeetingNotesView({
@@ -174,16 +174,18 @@ export function MeetingNotesView({
             </div>
           </div>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={onRetry}
-            className="shrink-0"
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Retry notes
-          </Button>
+          {onRetry ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onRetry}
+              className="shrink-0"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Retry notes
+            </Button>
+          ) : null}
         </div>
       </Alert>
     );
@@ -207,8 +209,9 @@ export function MeetingNotesView({
             ) : null}
           </div>
           <CardDescription>
-            Grounded in {meta?.segmentCount ?? 0} finalized transcript{" "}
-            {meta?.segmentCount === 1 ? "segment" : "segments"}.
+            {meta
+              ? `Grounded in ${meta.segmentCount} finalized transcript ${meta.segmentCount === 1 ? "segment" : "segments"}.`
+              : "Structured notes generated from this meeting."}
           </CardDescription>
         </div>
 
@@ -318,16 +321,22 @@ export function MeetingNotesView({
                       {item.task}
                     </p>
                     {item.sourceTimestamp !== null ? (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onJumpToTimestamp(item.sourceTimestamp as number)
-                        }
-                        className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs tabular-nums text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                        title="Jump to matching transcript segment"
-                      >
-                        {formatMs(item.sourceTimestamp)}
-                      </button>
+                      onJumpToTimestamp ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onJumpToTimestamp(item.sourceTimestamp as number)
+                          }
+                          className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs tabular-nums text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          title="Jump to matching transcript segment"
+                        >
+                          {formatMs(item.sourceTimestamp)}
+                        </button>
+                      ) : (
+                        <span className="rounded border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono text-xs tabular-nums text-neutral-600">
+                          {formatMs(item.sourceTimestamp)}
+                        </span>
+                      )
                     ) : null}
                   </div>
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
@@ -372,16 +381,22 @@ export function MeetingNotesView({
                   className="flex flex-wrap items-center gap-2.5 text-sm text-neutral-800"
                 >
                   {moment.timestamp !== null ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onJumpToTimestamp(moment.timestamp as number)
-                      }
-                      className="shrink-0 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs tabular-nums text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                      title="Jump to transcript segment"
-                    >
-                      {formatMs(moment.timestamp)}
-                    </button>
+                    onJumpToTimestamp ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onJumpToTimestamp(moment.timestamp as number)
+                        }
+                        className="shrink-0 rounded border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs tabular-nums text-blue-800 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                        title="Jump to transcript segment"
+                      >
+                        {formatMs(moment.timestamp)}
+                      </button>
+                    ) : (
+                      <span className="shrink-0 rounded border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono text-xs tabular-nums text-neutral-600">
+                        {formatMs(moment.timestamp)}
+                      </span>
+                    )
                   ) : (
                     <span className="shrink-0 rounded border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono text-xs text-neutral-500">
                       --:--

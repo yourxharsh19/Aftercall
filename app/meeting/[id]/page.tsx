@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { SavedMeetingView } from "@/components/meeting/SavedMeetingView";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { getMeetingDetails } from "@/lib/db/meetings";
+import { getPublicAppUrl } from "@/lib/env";
+import { notFound } from "next/navigation";
 
 interface MeetingPageProps {
   params: Promise<{ id: string }>;
@@ -16,70 +13,54 @@ interface MeetingPageProps {
 
 export default async function MeetingDetailPage({ params }: MeetingPageProps) {
   const { id } = await params;
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      id,
+    )
+  ) {
+    notFound();
+  }
+
+  let meeting;
+  try {
+    meeting = await getMeetingDetails(id);
+  } catch {
+    return (
+      <div className="min-h-screen bg-[#faf9f7] text-neutral-900">
+        <MeetingHeader />
+        <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+          <Alert variant="warning">
+            Meeting data is temporarily unavailable. Try reloading this page in
+            a moment.
+          </Alert>
+        </main>
+      </div>
+    );
+  }
+
+  if (!meeting) notFound();
 
   return (
     <div className="min-h-screen bg-[#faf9f7] text-neutral-900">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-700 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Recorder
-            </Link>
-            <span className="text-neutral-300" aria-hidden="true">
-              /
-            </span>
-            <span className="text-sm font-semibold text-neutral-950">
-              Meeting details
-            </span>
-          </div>
-          <Badge variant="neutral">Milestone 5 route shell</Badge>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
-            Meeting notes &amp; transcript
-          </h1>
-          <p className="text-xs font-mono text-neutral-500">Meeting ID: {id}</p>
-        </div>
-
-        <Alert variant="neutral">
-          Database persistence and AI-generated notes loading for{" "}
-          <span className="font-mono text-xs">/meeting/[id]</span> will be wired
-          in Milestones 4 and 5.
-        </Alert>
-
-        <div className="grid gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>Summary, Decisions &amp; Action Items</CardTitle>
-              <CardDescription>
-                Structured meeting notes generated from the finalized transcript.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-sm text-neutral-500">
-              No meeting record loaded yet.
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Key Moments &amp; Transcript</CardTitle>
-              <CardDescription>
-                Timestamped transcript segments and AI-extracted key moments.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-sm text-neutral-500">
-              No transcript segments loaded yet.
-            </CardContent>
-          </Card>
-        </div>
-      </main>
+      <MeetingHeader />
+      <SavedMeetingView meeting={meeting} publicAppUrl={getPublicAppUrl()} />
     </div>
+  );
+}
+
+function MeetingHeader() {
+  return (
+    <header className="border-b border-neutral-200 bg-white">
+      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-700 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Recorder
+        </Link>
+        <Badge variant="neutral">Meeting details</Badge>
+      </div>
+    </header>
   );
 }

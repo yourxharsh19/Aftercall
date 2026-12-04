@@ -100,6 +100,7 @@ export function RecorderWorkspace() {
     number | null
   >(null);
   const [jumpRequestKey, setJumpRequestKey] = useState(0);
+  const [shareCopyMessage, setShareCopyMessage] = useState<string | null>(null);
 
   const {
     status,
@@ -108,6 +109,9 @@ export function RecorderWorkspace() {
     interimBySpeaker,
     utteranceBreakAfterIds,
     error,
+    persistenceError,
+    meetingId,
+    pendingTranscriptCount,
     startRecording,
     stopRecording,
   } = useRecorderSession();
@@ -116,6 +120,7 @@ export function RecorderWorkspace() {
     status: notesStatus,
     notes,
     meta: notesMeta,
+    shareUrl,
     error: notesError,
     generateNotes,
     retry: retryNotes,
@@ -132,6 +137,7 @@ export function RecorderWorkspace() {
     ) {
       triggeredSessionRef.current = sessionCounterRef.current;
       void generateNotes({
+        meetingId,
         sourceType: selectedSource,
         durationSeconds: elapsedSeconds,
         transcript: finalSegments,
@@ -139,6 +145,7 @@ export function RecorderWorkspace() {
     }
   }, [
     status,
+    meetingId,
     selectedSource,
     elapsedSeconds,
     finalSegments,
@@ -148,8 +155,19 @@ export function RecorderWorkspace() {
   const handleStartRecording = () => {
     sessionCounterRef.current += 1;
     setHighlightedTimestampMs(null);
+    setShareCopyMessage(null);
     resetNotes();
     void startRecording(selectedSource);
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!shareUrl) return;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopyMessage("Share link copied.");
+    } catch {
+      setShareCopyMessage("Clipboard access was blocked by the browser.");
+    }
   };
 
   const handleJumpToTimestamp = (timestampMs: number) => {
@@ -168,6 +186,8 @@ export function RecorderWorkspace() {
 
   const canGenerateFromPreservedTranscript =
     status === "error" &&
+    persistenceError === null &&
+    pendingTranscriptCount === 0 &&
     finalSegments.some((seg) => seg.isFinal && seg.text.trim().length > 0) &&
     notesStatus === "idle";
 
@@ -240,6 +260,17 @@ export function RecorderWorkspace() {
         </div>
       </section>
 
+      {persistenceError ? (
+        <Alert variant="warning" role="status">
+          <div className="space-y-1">
+            <p className="font-medium text-amber-950">
+              Transcript save delayed
+            </p>
+            <p className="text-sm text-amber-900">{persistenceError}</p>
+          </div>
+        </Alert>
+      ) : null}
+
       {error ? (
         <Alert variant="warning" role="alert">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -262,6 +293,7 @@ export function RecorderWorkspace() {
                 onClick={() => {
                   triggeredSessionRef.current = sessionCounterRef.current;
                   void generateNotes({
+                    meetingId,
                     sourceType: selectedSource,
                     durationSeconds: elapsedSeconds,
                     transcript: finalSegments,
@@ -272,6 +304,51 @@ export function RecorderWorkspace() {
                 Generate notes
               </Button>
             ) : null}
+            {persistenceError && meetingId ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="shrink-0"
+                onClick={() => void stopRecording()}
+              >
+                Retry transcript save
+              </Button>
+            ) : null}
+          </div>
+        </Alert>
+      ) : null}
+
+      {shareUrl ? (
+        <Alert variant="neutral">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="font-medium text-neutral-900">Notes saved and ready to share</p>
+              <p className="text-sm text-neutral-700">
+                Anyone with this link can view the meeting metadata and notes.
+              </p>
+              {shareCopyMessage ? (
+                <p className="text-xs text-neutral-600" role="status">
+                  {shareCopyMessage}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={shareUrl}
+                className="inline-flex h-9 items-center rounded-md border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              >
+                Open share page
+              </a>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleCopyShareLink()}
+              >
+                Copy share link
+              </Button>
+            </div>
           </div>
         </Alert>
       ) : null}
@@ -329,14 +406,19 @@ export function RecorderWorkspace() {
               <Button
                 type="button"
                 size="lg"
-                disabled={status === "requesting_permission"}
+                disabled={
+                  status === "requesting_permission" ||
+                  persistenceError !== null
+                }
                 onClick={handleStartRecording}
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
                 {status === "requesting_permission"
                   ? "Requesting permission..."
-                  : error
-                    ? "Retry recording"
+                  : persistenceError
+                    ? "Save previous meeting first"
+                    : error
+                      ? "Retry recording"
                     : "Start recording"}
               </Button>
             )}

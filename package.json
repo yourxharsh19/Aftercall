@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build --webpack",
     "start": "next start",
+    "test:m5:readonly": "node --test tests/m5-readonly.integration.test.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },

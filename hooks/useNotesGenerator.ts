@@ -23,6 +23,7 @@ export type NotesMeta = {
 };
 
 type GenerateNotesParams = {
+  meetingId?: string | null;
   sourceType: SourceType;
   durationSeconds: number | null;
   transcript: TranscriptSegment[];
@@ -30,11 +31,15 @@ type GenerateNotesParams = {
 
 const generateNotesResponseSchema = z.object({
   notes: meetingNotesSchema,
-  meta: z.object({
-    segmentCount: z.number().int().nonnegative(),
-    chunked: z.boolean(),
-    chunkCount: z.number().int().positive(),
-  }),
+  meta: z
+    .object({
+      segmentCount: z.number().int().nonnegative(),
+      chunked: z.boolean(),
+      chunkCount: z.number().int().positive(),
+    })
+    .optional(),
+  shareSlug: z.string().min(1).optional(),
+  shareUrl: z.string().url().optional(),
 });
 
 const errorResponseSchema = z.object({
@@ -46,6 +51,7 @@ export function useNotesGenerator() {
   const [status, setStatus] = useState<NotesStatus>("idle");
   const [notes, setNotes] = useState<MeetingNotes | null>(null);
   const [meta, setMeta] = useState<NotesMeta | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -70,6 +76,7 @@ export function useNotesGenerator() {
       if (finalized.length === 0) {
         setNotes(null);
         setMeta(null);
+        setShareUrl(null);
         setError(null);
         setStatus("empty");
         return;
@@ -80,22 +87,30 @@ export function useNotesGenerator() {
 
       setStatus("generating");
       setError(null);
+      setShareUrl(null);
 
       let response: Response;
       try {
-        response = await fetch("/api/notes/generate", {
-          method: "POST",
-          cache: "no-store",
-          headers: {
-            "Content-Type": "application/json",
+        response = await fetch(
+          params.meetingId
+            ? `/api/meetings/${params.meetingId}/finalize`
+            : "/api/notes/generate",
+          {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json" },
+            ...(params.meetingId
+              ? {}
+              : {
+                  body: JSON.stringify({
+                    sourceType: params.sourceType,
+                    durationSeconds: params.durationSeconds,
+                    transcript: finalized,
+                  }),
+                }),
+            signal: controller.signal,
           },
-          body: JSON.stringify({
-            sourceType: params.sourceType,
-            durationSeconds: params.durationSeconds,
-            transcript: finalized,
-          }),
-          signal: controller.signal,
-        });
+        );
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") {
           return;
@@ -143,7 +158,8 @@ export function useNotesGenerator() {
       }
 
       setNotes(parsed.data.notes);
-      setMeta(parsed.data.meta);
+      setMeta(parsed.data.meta ?? null);
+      setShareUrl(parsed.data.shareUrl ?? null);
       setError(null);
       setStatus("success");
     },
@@ -160,6 +176,7 @@ export function useNotesGenerator() {
     lastParamsRef.current = null;
     setNotes(null);
     setMeta(null);
+    setShareUrl(null);
     setError(null);
     setStatus("idle");
   }, [cancelInFlight]);
@@ -174,6 +191,7 @@ export function useNotesGenerator() {
     status,
     notes,
     meta,
+    shareUrl,
     error,
     generateNotes: runGeneration,
     retry,
