@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AudioLines, LockOpen } from "lucide-react";
 import { MeetingNotesView } from "@/components/notes/MeetingNotesView";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { getPublicSharedNotes } from "@/lib/db/meetings";
@@ -78,12 +79,15 @@ function SharedNotesShell({ children }: { children: React.ReactNode }) {
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
               <AudioLines className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
-            <span className="flex flex-col">
+            <span className="hidden flex-col min-[380px]:flex">
               <span className="text-[15px] font-semibold tracking-[-0.02em] text-slate-950">Aftercall</span>
               <span className="text-[11px] font-medium tracking-wide text-slate-500">SHARED NOTES</span>
             </span>
           </Link>
-          <Badge variant="neutral"><LockOpen className="h-3.5 w-3.5" aria-hidden="true" /> Public link</Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="neutral"><LockOpen className="h-3.5 w-3.5" aria-hidden="true" /> Public link</Badge>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">

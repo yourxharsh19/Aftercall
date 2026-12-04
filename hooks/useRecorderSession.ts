@@ -21,6 +21,7 @@ import type {
   SpeakerLabel,
   TranscriptSegment,
 } from "@/lib/validation/meeting";
+import { rememberMeeting } from "@/lib/recent-meetings";
 
 const createdMeetingResponseSchema = z.object({
   id: z.string().uuid(),
@@ -498,6 +499,7 @@ export function useRecorderSession() {
         }
         meetingIdRef.current = createdMeeting.data.id;
         setMeetingId(createdMeeting.data.id);
+        rememberMeeting(createdMeeting.data.id);
         if (pendingTranscriptRef.current.length > 0) {
           void flushTranscriptQueue();
         }

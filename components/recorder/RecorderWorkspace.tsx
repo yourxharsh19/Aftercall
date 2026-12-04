@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
   Headphones,
@@ -339,6 +340,14 @@ export function RecorderWorkspace() {
               ) : null}
             </div>
             <div className="flex flex-wrap gap-2">
+              {meetingId ? (
+                <Link
+                  href={`/meeting/${meetingId}`}
+                  className="inline-flex h-9 items-center rounded-md bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                >
+                  View saved meeting
+                </Link>
+              ) : null}
               <a
                 href={shareUrl}
                 className="inline-flex h-9 items-center rounded-md border border-neutral-300 bg-white px-3 text-sm font-medium text-neutral-800 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"

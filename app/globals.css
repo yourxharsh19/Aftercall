@@ -1,14 +1,49 @@
 @import "tailwindcss";
 
 @layer base {
-  html {
+  :root {
     color-scheme: light;
+    --app-background: #f6f7f9;
+    --surface: #ffffff;
+    --surface-muted: #f8fafc;
+    --surface-inset: #f1f5f9;
+    --foreground: #0f172a;
+    --foreground-secondary: #475569;
+    --foreground-muted: #64748b;
+    --border: #e2e8f0;
+    --border-soft: #f1f5f9;
+    --accent-surface: #eff6ff;
+    --accent-border: #bfdbfe;
+    --accent-foreground: #1d4ed8;
+    --warning-surface: #fffbeb;
+    --warning-foreground: #92400e;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --app-background: #0b1120;
+    --surface: #111b2b;
+    --surface-muted: #172337;
+    --surface-inset: #0f1929;
+    --foreground: #e5edf8;
+    --foreground-secondary: #c2cedd;
+    --foreground-muted: #95a5bb;
+    --border: #29374b;
+    --border-soft: #202d40;
+    --accent-surface: #162747;
+    --accent-border: #294e87;
+    --accent-foreground: #9cc5ff;
+    --warning-surface: #352a17;
+    --warning-foreground: #f4d18b;
+  }
+
+  html {
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: #f6f7f9;
-    color: #18202b;
+    background-color: var(--app-background);
+    color: var(--foreground);
     font-family:
       ui-sans-serif,
       system-ui,
@@ -27,6 +62,155 @@
     background: #dbeafe;
     color: #172554;
   }
+
+  :root[data-theme="dark"] ::selection {
+    background: #214878;
+    color: #f8fafc;
+  }
+}
+
+:root[data-theme="dark"] [class~="bg-[#f6f7f9]"] {
+  background-color: var(--app-background) !important;
+}
+
+:root[data-theme="dark"] [class~="bg-white"],
+:root[data-theme="dark"] [class~="bg-white/90"],
+:root[data-theme="dark"] [class~="bg-white/95"] {
+  background-color: var(--surface) !important;
+}
+
+:root[data-theme="dark"] [class~="bg-slate-50"],
+:root[data-theme="dark"] [class~="bg-slate-50/50"],
+:root[data-theme="dark"] [class~="bg-slate-50/70"],
+:root[data-theme="dark"] [class~="bg-slate-50/80"],
+:root[data-theme="dark"] [class~="bg-neutral-50"],
+:root[data-theme="dark"] [class~="bg-neutral-50/40"],
+:root[data-theme="dark"] [class~="bg-neutral-50/60"],
+:root[data-theme="dark"] [class~="bg-neutral-100"],
+:root[data-theme="dark"] [class~="bg-slate-100"] {
+  background-color: var(--surface-muted) !important;
+}
+
+:root[data-theme="dark"] [class~="bg-blue-50"],
+:root[data-theme="dark"] [class~="bg-blue-50/30"],
+:root[data-theme="dark"] [class~="bg-blue-50/35"],
+:root[data-theme="dark"] [class~="bg-blue-50/40"],
+:root[data-theme="dark"] [class~="bg-blue-50/50"],
+:root[data-theme="dark"] [class~="bg-blue-50/60"],
+:root[data-theme="dark"] [class~="bg-blue-50/70"] {
+  background-color: var(--accent-surface) !important;
+}
+
+:root[data-theme="dark"] [class~="bg-amber-50"],
+:root[data-theme="dark"] [class~="bg-amber-50/70"],
+:root[data-theme="dark"] [class~="bg-amber-50/80"] {
+  background-color: var(--warning-surface) !important;
+}
+
+:root[data-theme="dark"] [class~="bg-red-50"] {
+  background-color: #3b1f29 !important;
+}
+
+:root[data-theme="dark"] [class~="bg-emerald-50"] {
+  background-color: #153329 !important;
+}
+
+:root[data-theme="dark"] [class~="bg-slate-900"] {
+  background-color: #2563eb !important;
+}
+
+:root[data-theme="dark"] [class~="hover:bg-slate-800"]:hover {
+  background-color: #1d4ed8 !important;
+}
+
+:root[data-theme="dark"] [class~="text-slate-950"],
+:root[data-theme="dark"] [class~="text-slate-900"],
+:root[data-theme="dark"] [class~="text-neutral-950"],
+:root[data-theme="dark"] [class~="text-neutral-900"] {
+  color: var(--foreground) !important;
+}
+
+:root[data-theme="dark"] [class~="text-slate-800"],
+:root[data-theme="dark"] [class~="text-slate-700"],
+:root[data-theme="dark"] [class~="text-neutral-800"],
+:root[data-theme="dark"] [class~="text-neutral-700"] {
+  color: var(--foreground-secondary) !important;
+}
+
+:root[data-theme="dark"] [class~="text-slate-600"],
+:root[data-theme="dark"] [class~="text-slate-500"],
+:root[data-theme="dark"] [class~="text-neutral-600"],
+:root[data-theme="dark"] [class~="text-neutral-500"] {
+  color: var(--foreground-muted) !important;
+}
+
+:root[data-theme="dark"] [class~="text-blue-950"],
+:root[data-theme="dark"] [class~="text-blue-900"],
+:root[data-theme="dark"] [class~="text-blue-800"],
+:root[data-theme="dark"] [class~="text-blue-700"] {
+  color: var(--accent-foreground) !important;
+}
+
+:root[data-theme="dark"] [class~="text-amber-950"],
+:root[data-theme="dark"] [class~="text-amber-900"],
+:root[data-theme="dark"] [class~="text-amber-800"] {
+  color: var(--warning-foreground) !important;
+}
+
+:root[data-theme="dark"] [class~="text-red-800"],
+:root[data-theme="dark"] [class~="text-red-700"],
+:root[data-theme="dark"] [class~="text-red-600"] {
+  color: #fda4af !important;
+}
+
+:root[data-theme="dark"] [class~="text-emerald-700"] {
+  color: #6ee7b7 !important;
+}
+
+:root[data-theme="dark"] [class~="border-slate-100"],
+:root[data-theme="dark"] [class~="border-slate-200"],
+:root[data-theme="dark"] [class~="border-slate-200/80"],
+:root[data-theme="dark"] [class~="border-slate-300"],
+:root[data-theme="dark"] [class~="border-neutral-100"],
+:root[data-theme="dark"] [class~="border-neutral-200"],
+:root[data-theme="dark"] [class~="border-neutral-300"] {
+  border-color: var(--border) !important;
+}
+
+:root[data-theme="dark"] [class~="border-blue-200"],
+:root[data-theme="dark"] [class~="border-blue-200/80"],
+:root[data-theme="dark"] [class~="border-blue-300"] {
+  border-color: var(--accent-border) !important;
+}
+
+:root[data-theme="dark"] [class~="border-amber-200"] {
+  border-color: #6f5425 !important;
+}
+
+:root[data-theme="dark"] [class~="border-red-200"] {
+  border-color: #713d4a !important;
+}
+
+:root[data-theme="dark"] [class~="divide-slate-100"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-soft) !important;
+}
+
+:root[data-theme="dark"] [class~="hover:bg-slate-50"]:hover,
+:root[data-theme="dark"] [class~="hover:bg-neutral-50"]:hover {
+  background-color: var(--surface-muted) !important;
+}
+
+:root[data-theme="dark"] [class~="hover:bg-neutral-50/70"]:hover {
+  background-color: var(--surface-muted) !important;
+}
+
+:root[data-theme="dark"] [class~="hover:border-slate-300"]:hover,
+:root[data-theme="dark"] [class~="hover:border-neutral-300"]:hover {
+  border-color: #475569 !important;
+}
+
+:root[data-theme="dark"] [class~="ring-neutral-200/80"] {
+  --tw-ring-color: var(--border) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

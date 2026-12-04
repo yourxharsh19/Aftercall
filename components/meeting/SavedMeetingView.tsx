@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Copy, ExternalLink, RotateCcw } from "lucide-react";
 import { MeetingNotesView } from "@/components/notes/MeetingNotesView";
 import { formatElapsedTime } from "@/components/recorder/TranscriptView";
@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNotesGenerator } from "@/hooks/useNotesGenerator";
 import type { MeetingDetails } from "@/lib/db/meetings";
+import { rememberMeeting } from "@/lib/recent-meetings";
 
 const SOURCE_LABELS = {
   microphone: "Microphone",
@@ -31,6 +32,10 @@ export function SavedMeetingView({
   meeting: MeetingDetails;
   publicAppUrl: string;
 }) {
+  useEffect(() => {
+    rememberMeeting(meeting.id);
+  }, [meeting.id]);
+
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const [shareCopyMessage, setShareCopyMessage] = useState<string | null>(null);
   const {
