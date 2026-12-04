@@ -6,7 +6,6 @@ import {
   Headphones,
   Info,
   Mic,
-  Radio,
   ShieldCheck,
   Sparkles,
   Square,
@@ -192,25 +191,31 @@ export function RecorderWorkspace() {
     notesStatus === "idle";
 
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="source-heading" className="space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div>
+    <div className="space-y-7">
+      <section aria-labelledby="source-heading" className="space-y-5">
+        <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
+              Meeting workspace
+            </p>
             <h1
               id="source-heading"
-              className="text-xl font-semibold tracking-tight text-neutral-950"
+              className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-[2.15rem]"
             >
-              New meeting recording
+              Capture the conversation.
             </h1>
-            <p className="mt-1 text-sm text-neutral-600">
-              Choose an audio source, confirm participant consent, and capture a
-              live transcript.
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600 sm:text-base">
+              Choose what to record. Aftercall transcribes the session and turns
+              the conversation into structured notes when you stop.
             </p>
           </div>
-          <Badge variant="accent">
-            <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-            Mode: {guidance.modeBadge}
-          </Badge>
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-blue-700 ring-1 ring-slate-200">1</span>
+            Select a source
+            <span aria-hidden="true" className="mx-1 h-px w-5 bg-slate-300" />
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-blue-700 ring-1 ring-slate-200">2</span>
+            Start recording
+          </div>
         </div>
 
         <SourceSelector
@@ -220,7 +225,7 @@ export function RecorderWorkspace() {
         />
       </section>
 
-      <section aria-label="Permissions and privacy notice" className="space-y-3">
+      <section aria-label="Permissions and privacy notice" className="grid gap-3 lg:grid-cols-[1.4fr_1fr]">
         <Alert variant={guidance.requiresTabAudio ? "info" : "neutral"}>
           <div className="flex items-start gap-3">
             <Info
@@ -244,13 +249,13 @@ export function RecorderWorkspace() {
           </div>
         </Alert>
 
-        <div className="flex items-start gap-2.5 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs leading-relaxed text-neutral-600">
+        <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-4 text-xs leading-relaxed text-slate-600">
           <ShieldCheck
-            className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500"
+              className="mt-0.5 h-4 w-4 shrink-0 text-blue-700"
             aria-hidden="true"
           />
           <p>
-            <span className="font-medium text-neutral-800">
+            <span className="font-semibold text-slate-800">
               Consent &amp; privacy:
             </span>{" "}
             Inform meeting participants and obtain their consent before
@@ -353,12 +358,12 @@ export function RecorderWorkspace() {
         </Alert>
       ) : null}
 
-      <Card>
-        <CardHeader className="flex flex-col gap-4 border-b border-neutral-100 sm:flex-row sm:items-center sm:justify-between">
+      <Card id="recording-controls" className="overflow-hidden rounded-2xl border-slate-200 shadow-sm shadow-slate-900/[0.03]">
+        <CardHeader className="flex flex-col gap-5 border-b border-slate-100 bg-white px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <CardTitle>Recording session</CardTitle>
-              <Badge variant={statusBadge.variant}>
+              <CardTitle className="text-lg">Recording controls</CardTitle>
+              <Badge variant={statusBadge.variant} aria-live="polite">
                 {isActiveRecording ? (
                   <span
                     aria-hidden="true"
@@ -368,22 +373,19 @@ export function RecorderWorkspace() {
                 {statusBadge.label}
               </Badge>
             </div>
-            <CardDescription>
-              Selected source:{" "}
-              <span className="font-medium text-neutral-800">
-                {guidance.label}
-              </span>
+            <CardDescription className="text-slate-600">
+              Ready to capture with <span className="font-semibold text-slate-800">{guidance.label}</span> · {guidance.modeBadge}
             </CardDescription>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-                Elapsed
+          <div className="flex items-center justify-between gap-4 sm:justify-end">
+            <div className="min-w-[78px] rounded-lg bg-slate-50 px-3 py-2 text-right ring-1 ring-slate-200/80">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                Duration
               </p>
               <p
                 aria-label="Elapsed recording time"
-                className="font-mono text-lg font-semibold tabular-nums text-neutral-900"
+                className="font-mono text-lg font-semibold tabular-nums text-slate-900"
               >
                 {formatElapsedTime(elapsedSeconds)}
               </p>
@@ -425,13 +427,13 @@ export function RecorderWorkspace() {
           </div>
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-5">
+        <CardContent className="space-y-4 bg-white px-4 pb-5 pt-5 sm:px-6">
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-neutral-900">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900">
                 Live transcript
               </h3>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-slate-500">
                 {finalSegments.length > 0
                   ? `${finalSegments.length} finalized ${finalSegments.length === 1 ? "segment" : "segments"}`
                   : "Timestamps & channel labels"}

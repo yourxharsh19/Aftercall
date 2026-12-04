@@ -90,10 +90,11 @@ export function SavedMeetingView({
   };
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm shadow-slate-900/[0.03] sm:px-7 sm:py-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.15em] text-blue-700">Saved meeting</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl">
             {meeting.title || "Meeting notes & transcript"}
           </h1>
           <Badge variant={meeting.status === "completed" ? "accent" : "neutral"}>
@@ -106,7 +107,7 @@ export function SavedMeetingView({
                   : "Completed"}
           </Badge>
         </div>
-        <p className="text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-slate-600">
           {SOURCE_LABELS[meeting.sourceType]} · {formatTimestamp(Date.parse(meeting.createdAt))}
           {meeting.durationSeconds !== null
             ? ` · ${formatElapsedTime(meeting.durationSeconds)}`
@@ -117,13 +118,13 @@ export function SavedMeetingView({
       {meeting.status === "completed" && shareUrl ? (
         <section
           aria-labelledby="share-notes-title"
-          className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4 sm:p-5"
+          className="space-y-4 rounded-2xl border border-blue-200/80 bg-blue-50/35 p-4 sm:p-5"
         >
           <div className="space-y-1">
-            <h2 id="share-notes-title" className="text-base font-semibold text-neutral-950">
+            <h2 id="share-notes-title" className="text-base font-semibold text-slate-950">
               Share notes
             </h2>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-slate-600">
               Anyone with this link can view the meeting metadata and notes.
             </p>
           </div>
@@ -135,7 +136,7 @@ export function SavedMeetingView({
             readOnly
             value={shareUrl}
             onFocus={(event) => event.currentTarget.select()}
-            className="h-10 w-full rounded-md border border-neutral-300 bg-neutral-50 px-3 text-sm text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           />
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="secondary" onClick={() => void copyShareUrl()}>
@@ -198,6 +199,8 @@ export function SavedMeetingView({
         </Alert>
       ) : null}
 
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
+      <div className="min-w-0">
       {notesStatus !== "idle" || notes ? (
         <MeetingNotesView
           status={notesStatus}
@@ -207,39 +210,45 @@ export function SavedMeetingView({
           onRetry={() => void retry()}
           onJumpToTimestamp={jumpToTimestamp}
         />
-      ) : null}
+      ) : (
+        <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-7 sm:px-6">
+          <h2 className="text-base font-semibold text-slate-900">Meeting notes</h2>
+          <p className="mt-1.5 text-sm text-slate-600">Structured notes will appear here when generation is complete.</p>
+        </section>
+      )}
+      </div>
 
-      <section className="space-y-3" aria-labelledby="saved-transcript-title">
+      <section className="min-w-0 space-y-3 xl:sticky xl:top-5" aria-labelledby="saved-transcript-title">
         <div className="flex items-baseline justify-between gap-3">
           <h2
             id="saved-transcript-title"
-            className="text-base font-semibold text-neutral-950"
+            className="text-base font-semibold text-slate-950"
           >
             Finalized transcript
           </h2>
-          <span className="text-xs text-neutral-500">
+          <span className="text-xs text-slate-500">
             {meeting.transcript.length} {meeting.transcript.length === 1 ? "segment" : "segments"}
           </span>
         </div>
         {meeting.transcript.length === 0 ? (
-          <p className="rounded-lg border border-neutral-200 bg-white px-4 py-5 text-sm text-neutral-500">
+          <p className="rounded-xl border border-slate-200 bg-white px-4 py-5 text-sm text-slate-500">
             No finalized transcript segments were saved.
           </p>
         ) : (
-          <ol className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+          <ol className="max-h-[72vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 bg-white">
             {meeting.transcript.map((segment, index) => (
               <li
                 id={`meeting-segment-${index}`}
                 key={segment.id}
-                className={`grid gap-2 px-4 py-3 sm:grid-cols-[4.5rem_5rem_1fr] ${highlightedIndex === index ? "bg-blue-50" : ""}`}
+                className={`grid gap-2 px-4 py-3 sm:grid-cols-[4.25rem_4.5rem_1fr] ${highlightedIndex === index ? "bg-blue-50" : ""}`}
               >
-                <span className="font-mono text-xs tabular-nums text-neutral-500">
+                <span className="font-mono text-xs tabular-nums text-slate-500">
                   {formatElapsedTime(Math.floor(segment.startMs / 1000))}
                 </span>
-                <span className="text-xs font-medium text-neutral-700">
+                <span className="text-xs font-semibold text-slate-700">
                   {segment.speaker}
                 </span>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 sm:col-start-3">
                   {segment.text}
                 </p>
               </li>
@@ -247,6 +256,7 @@ export function SavedMeetingView({
           </ol>
         )}
       </section>
+      </div>
     </main>
   );
 }

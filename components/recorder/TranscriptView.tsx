@@ -134,9 +134,12 @@ export function TranscriptView({
     }
 
     return (
-      <div className="flex min-h-[260px] flex-col items-center justify-center rounded-lg border border-dashed border-neutral-200 bg-neutral-50/60 px-6 py-10 text-center">
-        <p className="text-sm font-medium text-neutral-800">{heading}</p>
-        <p className="mt-1 max-w-md text-xs leading-relaxed text-neutral-500">
+      <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-6 py-10 text-center">
+        <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-white text-blue-700 ring-1 ring-slate-200">
+          <span aria-hidden="true" className={status === "recording" ? "h-2.5 w-2.5 rounded-full bg-red-600 motion-safe:animate-pulse" : "h-2.5 w-2.5 rounded-full bg-slate-300"} />
+        </span>
+        <p className="text-sm font-semibold text-slate-900">{heading}</p>
+        <p className="mt-1.5 max-w-md text-sm leading-relaxed text-slate-500">
           {body}
         </p>
       </div>
@@ -150,7 +153,7 @@ export function TranscriptView({
         onScroll={handleScroll}
         aria-live="polite"
         aria-label="Live transcript segments"
-        className="max-h-[380px] min-h-[260px] overflow-y-auto rounded-lg border border-neutral-200 bg-neutral-50/40 p-4"
+        className="max-h-[480px] min-h-[300px] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-4"
       >
         <div className="space-y-2.5">
           {finalSegments.map((segment) => {
@@ -173,7 +176,7 @@ export function TranscriptView({
                 }}
                 data-start-ms={segment.startMs}
                 className={cn(
-                  "flex items-start gap-3 rounded-md bg-white px-3 py-2.5 shadow-2xs ring-1 transition-colors",
+                  "flex items-start gap-3 rounded-lg bg-white px-3 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 transition-colors sm:px-4",
                   isHighlighted
                     ? "bg-blue-50/50 ring-2 ring-blue-600"
                     : "ring-neutral-200/80",
@@ -189,7 +192,7 @@ export function TranscriptView({
                 >
                   {segment.speaker}
                 </Badge>
-                <p className="text-sm leading-relaxed text-neutral-900">
+                <p className="min-w-0 flex-1 text-sm leading-relaxed text-slate-800">
                   {segment.text}
                 </p>
               </div>
@@ -199,7 +202,7 @@ export function TranscriptView({
           {interimList.map((interim) => (
             <div
               key={interim.id}
-              className="flex items-start gap-3 rounded-md border border-dashed border-blue-200 bg-blue-50/30 px-3 py-2.5"
+                className="flex items-start gap-3 rounded-lg border border-dashed border-blue-200 bg-blue-50/50 px-3 py-3 sm:px-4"
             >
               <span className="mt-0.5 shrink-0 font-mono text-xs tabular-nums text-neutral-500">
                 {formatSegmentMs(interim.startMs)}
@@ -210,7 +213,7 @@ export function TranscriptView({
               >
                 {interim.speaker}
               </Badge>
-              <p className="text-sm italic leading-relaxed text-neutral-600">
+              <p className="min-w-0 flex-1 text-sm italic leading-relaxed text-slate-600">
                 {interim.text}
               </p>
             </div>

@@ -74,7 +74,7 @@ export function SourceSelector({
     <div
       role="radiogroup"
       aria-label="Audio source"
-      className="grid gap-3 sm:grid-cols-3"
+      className="grid gap-3 md:grid-cols-3"
     >
       {SOURCE_OPTIONS.map((option) => {
         const selected = value === option.id;
@@ -87,15 +87,15 @@ export function SourceSelector({
             disabled={disabled}
             onClick={() => onChange(option.id)}
             className={cn(
-              "flex flex-col justify-between rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60",
+              "group flex min-h-[154px] flex-col justify-between rounded-xl border p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:p-5",
               selected
-                ? "border-blue-700 bg-blue-50/40 shadow-xs"
-                : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/70",
+                ? "border-blue-700 bg-blue-50/60 shadow-sm shadow-blue-950/[0.04] ring-1 ring-blue-700/10"
+                : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/80",
             )}
           >
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                <span className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-950">
                   <SourceIcon source={option.id} selected={selected} />
                   {option.title}
                 </span>
@@ -105,18 +105,18 @@ export function SourceSelector({
                     "h-4 w-4 shrink-0 rounded-full border",
                     selected
                       ? "border-[5px] border-blue-700 bg-white"
-                      : "border-neutral-300 bg-white",
+                      : "border-slate-300 bg-white group-hover:border-slate-400",
                   )}
                 />
               </div>
-              <p className="mt-1.5 text-sm font-medium text-neutral-700">
+              <p className="mt-2 text-sm font-medium text-slate-700">
                 {option.subtitle}
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                 {option.detail}
               </p>
             </div>
-            <p className="mt-3 border-t border-neutral-100 pt-2 text-[11px] font-medium text-neutral-500">
+            <p className="mt-4 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-500">
               {option.channels}
             </p>
           </button>

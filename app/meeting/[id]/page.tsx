@@ -26,9 +26,9 @@ export default async function MeetingDetailPage({ params }: MeetingPageProps) {
     meeting = await getMeetingDetails(id);
   } catch {
     return (
-      <div className="min-h-screen bg-[#faf9f7] text-neutral-900">
+      <div className="min-h-screen bg-[#f6f7f9] text-slate-900">
         <MeetingHeader />
-        <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <Alert variant="warning">
             Meeting data is temporarily unavailable. Try reloading this page in
             a moment.
@@ -50,11 +50,11 @@ export default async function MeetingDetailPage({ params }: MeetingPageProps) {
 
 function MeetingHeader() {
   return (
-    <header className="border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4 sm:px-6">
+    <header className="border-b border-slate-200/80 bg-white">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-700 hover:text-neutral-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          className="inline-flex items-center gap-2 rounded-md text-sm font-semibold text-slate-700 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Recorder

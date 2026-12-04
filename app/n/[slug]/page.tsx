@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LockOpen } from "lucide-react";
+import { AudioLines, LockOpen } from "lucide-react";
 import { MeetingNotesView } from "@/components/notes/MeetingNotesView";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -30,22 +30,23 @@ export default async function SharedNotesPage({ params }: SharedNotesPageProps) 
 
   return (
     <SharedNotesShell>
-      <div className="flex items-start gap-2.5 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-600">
+      <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm text-slate-600">
         <LockOpen
-          className="mt-0.5 h-4 w-4 shrink-0 text-neutral-500"
+          className="mt-0.5 h-4 w-4 shrink-0 text-blue-700"
           aria-hidden="true"
         />
         <p>Anyone with this link can view these notes.</p>
       </div>
 
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-950">
+      <section className="rounded-2xl border border-slate-200 bg-white px-5 py-6 shadow-sm shadow-slate-900/[0.03] sm:px-7">
+        <p className="text-xs font-semibold uppercase tracking-[0.15em] text-blue-700">Meeting summary</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2.5">
+          <h1 className="text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl">
             {shared.title || "Shared meeting notes"}
           </h1>
           <Badge variant="neutral">Read-only</Badge>
         </div>
-        <p className="text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-slate-600">
           {new Intl.DateTimeFormat(undefined, {
             dateStyle: "medium",
             timeStyle: "short",
@@ -67,24 +68,25 @@ export default async function SharedNotesPage({ params }: SharedNotesPageProps) 
 
 function SharedNotesShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-neutral-900">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
+    <div className="min-h-screen bg-[#f6f7f9] text-slate-900">
+      <header className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <Link
             href="/"
-            className="flex items-baseline gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
-            <span className="text-base font-semibold tracking-tight text-neutral-950">
-              Aftercall
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <AudioLines className="h-[18px] w-[18px]" aria-hidden="true" />
             </span>
-            <span className="text-xs font-medium text-neutral-500">
-              Shared notes
+            <span className="flex flex-col">
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-slate-950">Aftercall</span>
+              <span className="text-[11px] font-medium tracking-wide text-slate-500">SHARED NOTES</span>
             </span>
           </Link>
-          <Badge variant="neutral">Public link</Badge>
+          <Badge variant="neutral"><LockOpen className="h-3.5 w-3.5" aria-hidden="true" /> Public link</Badge>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         {children}
       </main>
     </div>

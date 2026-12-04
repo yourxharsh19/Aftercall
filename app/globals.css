@@ -3,11 +3,12 @@
 @layer base {
   html {
     color-scheme: light;
+    scroll-behavior: smooth;
   }
 
   body {
-    background-color: #faf9f7;
-    color: #171717;
+    background-color: #f6f7f9;
+    color: #18202b;
     font-family:
       ui-sans-serif,
       system-ui,
@@ -20,6 +21,11 @@
       sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background: #dbeafe;
+    color: #172554;
   }
 }
 
